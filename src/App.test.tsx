@@ -42,7 +42,56 @@ describe('App', () => {
     const pastDue = dataRows()
       .filter((r) => within(r).queryByText('Past due'))
       .map((r) => within(r).getAllByRole('cell')[0].textContent)
+      .sort() // this test is about which orders are flagged, not list order
     expect(pastDue).toEqual(['WO-1001', 'WO-1002', 'WO-1003', 'WO-1005', 'WO-1006', 'WO-1010'])
+  })
+
+  describe('search, filter and sort', () => {
+    const firstColumn = () => dataRows().map((r) => within(r).getAllByRole('cell')[0].textContent)
+
+    it('sorts by due date, earliest first, by default', () => {
+      render(<App today={TODAY} />)
+      expect(firstColumn()[0]).toBe('WO-1004')
+      expect(firstColumn().at(-1)).toBe('WO-1009')
+    })
+
+    it('narrows the list as you type a search', async () => {
+      render(<App today={TODAY} />)
+      await userEvent.type(screen.getByRole('searchbox', { name: 'Search' }), 'maple')
+      expect(firstColumn()).toEqual(['WO-1002'])
+      expect(screen.getByText('Showing 1 of 9 work orders')).toBeInTheDocument()
+    })
+
+    it('filters by status, town and priority, and clears them', async () => {
+      render(<App today={TODAY} />)
+      await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'Scheduled')
+      expect(firstColumn()).toEqual(['WO-1010', 'WO-1005', 'WO-1003'])
+
+      await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Town' }), 'Newton')
+      expect(firstColumn()).toEqual(['WO-1003'])
+
+      await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Priority' }), 'High')
+      expect(screen.getByText('No work orders match these filters.')).toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+      expect(firstColumn()).toHaveLength(9)
+      expect(screen.getByRole('button', { name: 'Clear filters' })).toBeDisabled()
+    })
+
+    it('finds orders with no priority', async () => {
+      render(<App today={TODAY} />)
+      await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Priority' }), 'No priority')
+      expect(firstColumn()).toEqual(['WO-1005'])
+    })
+
+    it('sorts latest due first', async () => {
+      render(<App today={TODAY} />)
+      await userEvent.selectOptions(
+        screen.getByRole('combobox', { name: 'Sort by due date' }),
+        'Latest first',
+      )
+      expect(firstColumn()[0]).toBe('WO-1009')
+    })
   })
 
   it('flags data issues on imported orders', () => {

@@ -11,6 +11,31 @@ main {
   gap: 1rem;
 }
 
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.filter-bar label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.85rem;
+}
+
+.filter-bar input[type='search'] {
+  min-width: 18rem;
+}
+
+.filter-count {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;

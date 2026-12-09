@@ -31,6 +31,16 @@ Choices made where docs/BRIEF.md or docs/DATA_MODELS.md left room. Newest at the
 - **"Reset to sample data"** asks for confirmation first, because it replaces all work orders and
   the audit log.
 
+## Search, filter and sort
+- **The list is sorted by due date, earliest first, by default**, so the most overdue orders are at
+  the top. Ties are broken by ID.
+- **Search ignores case and matches every word** against ID, customer, town, issue and technician
+  name.
+- **The priority filter has a "No priority" option** for imported orders with a blank priority.
+- **Town options come from the data**, not a fixed list.
+- **Filters aren't saved.** They reset when the page reloads.
+- **The CSV export will use the same `applyFilters`**, so it matches what's on screen.
+
 ## Audit log
 - **A work order holds only its current state.** History lives in audit entries.
 - **The initial import writes no audit entries.** What the import normalized is shown in the
