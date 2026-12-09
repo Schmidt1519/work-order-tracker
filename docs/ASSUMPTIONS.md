@@ -21,8 +21,15 @@ Choices made where docs/BRIEF.md or docs/DATA_MODELS.md left room. Newest at the
   `(completedOn ?? dueOn) − createdOn` and marks the fallback as an estimate
   (same idea as SQL `COALESCE(completed_on, due_on) - created_on`).
 - **Missing values are `null`, never `""`.** Required text is trimmed, and a blank value is rejected.
-- **Saved data that fails `PersistedStateSchema`** (wrong version, duplicate IDs, unknown technician)
-  is treated as no saved data.
+- **Saved data that fails `PersistedStateSchema`** (bad JSON, wrong version, duplicate IDs, unknown
+  technician) is not used. The sample is loaded instead, and a notice tells the user.
+
+## List view
+- **"Today" for past-due checks** is the user's local date, not UTC.
+- **Data-issue flags are worked out from the order each time**, never stored, so fixing the order
+  clears the flag.
+- **"Reset to sample data"** asks for confirmation first, because it replaces all work orders and
+  the audit log.
 
 ## Audit log
 - **A work order holds only its current state.** History lives in audit entries.
