@@ -3,11 +3,13 @@ import './App.css'
 import { EditWorkOrderPanel } from './components/EditWorkOrderPanel'
 import { FilterBar } from './components/FilterBar'
 import { NewWorkOrderPanel } from './components/NewWorkOrderPanel'
+import { SummaryPanel } from './components/SummaryPanel'
 import { ImportReport } from './components/ImportReport'
 import { useAppState } from './components/useAppState'
 import { WorkOrderTable } from './components/WorkOrderTable'
 import { EMPTY_FILTERS, applyFilters, townOptions } from './lib/filters'
 import { todayIso } from './lib/pastDue'
+import { summarize } from './lib/summary'
 import type { Status, WorkOrderFormValues } from './lib/types'
 
 type Props = {
@@ -101,6 +103,8 @@ function App({ today = todayIso() }: Props) {
           onClose={() => setPanel(null)}
         />
       )}
+
+      <SummaryPanel summary={summarize(state.workOrders, today)} />
 
       <FilterBar
         filters={filters}

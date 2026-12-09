@@ -73,6 +73,14 @@ Choices made where docs/BRIEF.md or docs/DATA_MODELS.md left room. Newest at the
 - **The form shows the "due before created" error together with any other errors**, instead of
   waiting until every other field is valid.
 
+## Summary (`src/lib/summary.ts`)
+- **The summary covers all work orders**, not just the filtered list.
+- **Days open = `completedOn − createdOn`** for Completed orders. Orders imported as Completed have
+  no completion date, so the due date is used and the summary says how many are estimates.
+- **A Completed order whose end date is before its created date is left out of the average**, and
+  the summary says so.
+- **The average is rounded to one decimal**, and shows "—" when nothing is Completed.
+
 ## List view
 - **"Today" for past-due checks** is the user's local date, not UTC.
 - **Data-issue flags are worked out from the order each time**, never stored, so fixing the order
