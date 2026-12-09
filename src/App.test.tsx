@@ -372,4 +372,32 @@ describe('App', () => {
       expect(screen.queryByRole('region', { name: 'Edit WO-1001' })).not.toBeInTheDocument()
     })
   })
+
+  describe('summary', () => {
+    const summaryValue = (label: string) => {
+      const summary = screen.getByRole('region', { name: 'Summary' })
+      const term = within(summary).getByText(label, { selector: 'dt' })
+      return term.nextElementSibling?.textContent
+    }
+
+    it('shows counts by status, past due and average days open', () => {
+      render(<App today={TODAY} />)
+      expect(summaryValue('New')).toBe('1')
+      expect(summaryValue('Scheduled')).toBe('3')
+      expect(summaryValue('In Progress')).toBe('2')
+      expect(summaryValue('Completed')).toBe('2')
+      expect(summaryValue('Cancelled')).toBe('1')
+      expect(summaryValue('Past due')).toBe('6')
+      expect(summaryValue('Average days open (Completed)')).toMatch(
+        /^2\.0 \(from 2 orders; 2 orders had no completion date, so the due date was used \(estimate\)\)$/,
+      )
+    })
+
+    it('updates when an order changes status', async () => {
+      render(<App today={TODAY} />)
+      await userEvent.click(within(rowFor('WO-1003')).getByRole('button', { name: 'Start work' }))
+      expect(summaryValue('Scheduled')).toBe('2')
+      expect(summaryValue('In Progress')).toBe('3')
+    })
+  })
 })

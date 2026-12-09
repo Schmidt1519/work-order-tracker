@@ -145,3 +145,30 @@ td {
   display: flex;
   gap: 0.5rem;
 }
+
+.summary dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+}
+
+.summary dl > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.summary dt {
+  font-size: 0.8rem;
+}
+
+.summary dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.summary small {
+  font-size: 0.75rem;
+  font-weight: normal;
+}
