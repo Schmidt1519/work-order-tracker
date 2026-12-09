@@ -138,6 +138,7 @@ describe('App', () => {
       within(rowFor(id))
         .queryAllByRole('button')
         .map((b) => b.textContent)
+        .filter((name) => name !== 'Edit') // status buttons only
 
     it('offers only the moves the status rules allow', () => {
       render(<App today={TODAY} />)
@@ -186,6 +187,115 @@ describe('App', () => {
       expect(saved.auditEntries).toMatchObject([
         { workOrderId: 'WO-1002', field: 'status', oldValue: 'New', newValue: 'Scheduled' },
       ])
+    })
+  })
+
+  describe('edit form and change history', () => {
+    const openEdit = async (id: string) => {
+      await userEvent.click(within(rowFor(id)).getByRole('button', { name: 'Edit' }))
+      return within(screen.getByRole('region', { name: `Edit ${id}` }))
+    }
+    const cell = (id: string, column: number) =>
+      within(rowFor(id)).getAllByRole('cell')[column].textContent
+
+    it('opens with the current values and an empty history', async () => {
+      render(<App today={TODAY} />)
+      const panel = await openEdit('WO-1002')
+      expect(panel.getByLabelText('Customer')).toHaveValue('Maple Dental')
+      expect(panel.getByLabelText('Priority')).toHaveValue('Medium')
+      expect(panel.getByLabelText('Technician')).toHaveValue('')
+      expect(panel.getByLabelText('Due')).toHaveValue('2026-11-10')
+      expect(panel.getByLabelText('Created')).toHaveAttribute('readonly')
+      expect(panel.getByText(/No changes yet/)).toBeInTheDocument()
+    })
+
+    it('offers only the current status and the allowed moves', async () => {
+      render(<App today={TODAY} />)
+      const panel = await openEdit('WO-1003')
+      const options = within(panel.getByLabelText('Status')).getAllByRole('option')
+      expect(options.map((o) => o.textContent)).toEqual(['Scheduled', 'In Progress', 'Cancelled'])
+    })
+
+    it('requires a priority before an imported order with none can be saved (WO-1005)', async () => {
+      render(<App today={TODAY} />)
+      const panel = await openEdit('WO-1005')
+      await userEvent.click(panel.getByRole('button', { name: 'Save changes' }))
+      expect(panel.getByText('Priority is required')).toBeInTheDocument()
+
+      await userEvent.selectOptions(panel.getByLabelText('Priority'), 'Low')
+      await userEvent.click(panel.getByRole('button', { name: 'Save changes' }))
+      expect(screen.queryByRole('region', { name: 'Edit WO-1005' })).not.toBeInTheDocument()
+      expect(cell('WO-1005', 4)).toBe('Low')
+      expect(within(rowFor('WO-1005')).queryByText('Priority is required')).not.toBeInTheDocument()
+    })
+
+    it('blocks a due date before the created date (WO-1010), then saves once fixed', async () => {
+      render(<App today={TODAY} />)
+      const panel = await openEdit('WO-1010')
+      await userEvent.click(panel.getByRole('button', { name: 'Save changes' }))
+      expect(panel.getByText('Due date cannot be before the created date')).toBeInTheDocument()
+
+      await userEvent.clear(panel.getByLabelText('Due'))
+      await userEvent.type(panel.getByLabelText('Due'), '2026-11-20')
+      await userEvent.click(panel.getByRole('button', { name: 'Save changes' }))
+      expect(cell('WO-1010', 8)).toBe('2026-11-20')
+    })
+
+    it('shows plain-English errors for required text', async () => {
+      render(<App today={TODAY} />)
+      const panel = await openEdit('WO-1001')
+      await userEvent.clear(panel.getByLabelText('Customer'))
+      await userEvent.click(panel.getByRole('button', { name: 'Save changes' }))
+      expect(panel.getByText('Customer is required')).toBeInTheDocument()
+      expect(panel.getByLabelText('Customer')).toHaveAttribute('aria-invalid', 'true')
+    })
+
+    it('blocks completing without a technician, and allows it once one is chosen', async () => {
+      render(<App today={TODAY} />)
+      await userEvent.click(within(rowFor('WO-1002')).getByRole('button', { name: 'Schedule' }))
+      await userEvent.click(within(rowFor('WO-1002')).getByRole('button', { name: 'Start work' }))
+
+      const panel = await openEdit('WO-1002')
+      await userEvent.selectOptions(panel.getByLabelText('Status'), 'Completed')
+      await userEvent.click(panel.getByRole('button', { name: 'Save changes' }))
+      expect(panel.getByText(TECHNICIAN_REQUIRED_MESSAGE)).toBeInTheDocument()
+
+      await userEvent.selectOptions(panel.getByLabelText('Technician'), 'D. Ortiz')
+      await userEvent.click(panel.getByRole('button', { name: 'Save changes' }))
+      expect(cell('WO-1002', 5)).toBe('Completed')
+      expect(cell('WO-1002', 6)).toBe('D. Ortiz')
+    })
+
+    it('records each changed field in the history, with technician names', async () => {
+      render(<App today={TODAY} />)
+      let panel = await openEdit('WO-1001')
+      await userEvent.clear(panel.getByLabelText('Customer'))
+      await userEvent.type(panel.getByLabelText('Customer'), 'Jose Alvarez')
+      await userEvent.selectOptions(panel.getByLabelText('Technician'), 'D. Ortiz')
+      await userEvent.click(panel.getByRole('button', { name: 'Save changes' }))
+
+      panel = await openEdit('WO-1001')
+      const history = within(panel.getByRole('table', { name: 'Change history' }))
+      const rows = history.getAllByRole('row').slice(1).map((r) =>
+        within(r).getAllByRole('cell').slice(1).map((c) => c.textContent),
+      )
+      expect(rows).toEqual(
+        expect.arrayContaining([
+          ['dispatcher', 'Customer', 'J. Alvarez', 'Jose Alvarez'],
+          ['dispatcher', 'Technician', 'T. Nguyen', 'D. Ortiz'],
+        ]),
+      )
+      expect(rows).toHaveLength(2)
+    })
+
+    it('closes without saving on Cancel', async () => {
+      render(<App today={TODAY} />)
+      const panel = await openEdit('WO-1001')
+      await userEvent.clear(panel.getByLabelText('Customer'))
+      await userEvent.type(panel.getByLabelText('Customer'), 'Someone Else')
+      await userEvent.click(panel.getByRole('button', { name: 'Cancel' }))
+      expect(screen.queryByRole('region', { name: 'Edit WO-1001' })).not.toBeInTheDocument()
+      expect(cell('WO-1001', 1)).toBe('J. Alvarez')
     })
   })
 })
