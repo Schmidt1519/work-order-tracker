@@ -1,7 +1,7 @@
 # Data Model
  
-Spec for the timed build. Claude generates the TypeScript types (`src/lib/types.ts`)
-and the Zod schema (`src/lib/schema.ts`) from this file. If anything here conflicts
+Spec for the timed build. Claude generates the Zod schemas (`src/schemas/`, per CLAUDE.md)
+and the TypeScript types derived from them (`src/lib/types.ts`) from this file. If anything here conflicts
 with docs/BRIEF.md, the brief wins: flag the conflict, don't silently pick one.
  
 Mirrors the Part 3 tables (work_orders, technicians, audit_entries).
@@ -29,12 +29,12 @@ Stored values use exactly this spelling and case.
 | customer | string | yes | |
 | town | string | yes | |
 | issue | string | yes | |
-| priority | Priority | see open decisions | |
+| priority | Priority \| null | form: yes | Nullable when stored (imported rows are flagged); required on the form |
 | status | Status | yes | Changes only through `src/lib/status.ts` |
 | createdOn | date | yes | |
 | dueOn | date | yes | |
 | completedOn | date \| null | no | Set when the status changes to Completed in the app |
-| lastModifiedDate | date | yes | |
+| lastModifiedDate | timestamp | yes | Set to the time of every action, including the import |
  
 Derived, never stored: `isPastDue`, `daysOpen`.
  
@@ -79,10 +79,14 @@ version needs the server-side checks.
 `{ version: 1, workOrders, technicians, auditEntries, lastImport }`
  
 ## Open decisions: settle in plan mode and log in docs/ASSUMPTIONS.md
-- How to handle each type of messy row: which values are normalized, which rows are rejected.
-- Rows that break a business rule on import (for example, already Completed with no technician).
-- A missing priority: reject the row, or allow null?
-- `completedOn` for orders imported as Completed (the CSV has no completion date), and how
-  average days open treats them.
-- Whether the initial import writes audit entries.
+Resolved (details in docs/ASSUMPTIONS.md):
+- Rows that break a business rule on import: loaded and flagged, not rejected.
+- A missing priority: allowed as `null` when stored, required on the form.
+- `completedOn` for orders imported as Completed: `null`; days open falls back to `dueOn`
+  and is marked as an estimate.
+- The initial import writes no audit entries.
+
+Still open:
+- How to handle each type of messy row: which values are normalized, which rows are rejected
+  (settled in the CSV import slice).
  
