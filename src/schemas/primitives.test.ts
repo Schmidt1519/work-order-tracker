@@ -11,7 +11,7 @@ describe('isoDate', () => {
 
   it.each([
     ['11/08/2026', 'Due date must be a date in YYYY-MM-DD format'],
-    ['', 'Due date must be a date in YYYY-MM-DD format'],
+    ['', 'Due date is required'], // blank gets "required", not a format message
     ['2026-02-30', 'Due date is not a real calendar date'],
   ])('rejects %j with a plain-English message', (input, message) => {
     const result = schema.safeParse(input)

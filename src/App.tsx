@@ -2,6 +2,7 @@ import { useState } from 'react'
 import './App.css'
 import { EditWorkOrderPanel } from './components/EditWorkOrderPanel'
 import { FilterBar } from './components/FilterBar'
+import { NewWorkOrderPanel } from './components/NewWorkOrderPanel'
 import { ImportReport } from './components/ImportReport'
 import { useAppState } from './components/useAppState'
 import { WorkOrderTable } from './components/WorkOrderTable'
@@ -15,18 +16,35 @@ type Props = {
 }
 
 function App({ today = todayIso() }: Props) {
-  const { state, notice, resetToSample, update } = useAppState()
+  const { state, notice, resetToSample, update, create } = useAppState()
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const [rowErrors, setRowErrors] = useState<Record<string, string[]>>({})
-  const [editingId, setEditingId] = useState<string | null>(null)
+  // Only one panel is open at a time: the new-order form or one order's edit form.
+  const [panel, setPanel] = useState<{ mode: 'new' } | { mode: 'edit'; id: string } | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
   const visible = applyFilters(state.workOrders, filters, state.technicians)
-  const editing = state.workOrders.find((o) => o.id === editingId) ?? null
+  const editing =
+    panel?.mode === 'edit' ? (state.workOrders.find((o) => o.id === panel.id) ?? null) : null
+
+  const openPanel = (next: typeof panel) => {
+    setPanel(next)
+    setMessage(null)
+  }
+
+  const onCreate = (values: WorkOrderFormValues): string[] => {
+    const result = create(values)
+    if (!result.ok) return result.errors
+    setPanel(null)
+    setMessage(`Created ${result.id}.`)
+    return []
+  }
 
   const onSaveEdit = (id: string, values: WorkOrderFormValues): string[] => {
     const result = update(id, values)
     if (!result.ok) return result.errors
     setRowErrors((prev) => ({ ...prev, [id]: [] }))
-    setEditingId(null)
+    setPanel(null)
+    setMessage(`Saved ${id}.`)
     return []
   }
 
@@ -42,7 +60,8 @@ function App({ today = todayIso() }: Props) {
     if (window.confirm('Replace all work orders and the audit log with the sample data?')) {
       resetToSample()
       setRowErrors({})
-      setEditingId(null)
+      setPanel(null)
+      setMessage(null)
     }
   }
 
@@ -50,12 +69,27 @@ function App({ today = todayIso() }: Props) {
     <main>
       <header className="app-header">
         <h1>Work Order Tracker</h1>
-        <button type="button" onClick={onReset}>
-          Reset to sample data
-        </button>
+        <div className="header-buttons">
+          <button type="button" onClick={() => openPanel({ mode: 'new' })}>
+            New work order
+          </button>
+          <button type="button" onClick={onReset}>
+            Reset to sample data
+          </button>
+        </div>
       </header>
 
       {notice && <p role="alert">{notice}</p>}
+      {message && <p role="status">{message}</p>}
+
+      {panel?.mode === 'new' && (
+        <NewWorkOrderPanel
+          technicians={state.technicians}
+          today={today}
+          onSave={onCreate}
+          onClose={() => setPanel(null)}
+        />
+      )}
 
       {editing && (
         <EditWorkOrderPanel
@@ -64,7 +98,7 @@ function App({ today = todayIso() }: Props) {
           technicians={state.technicians}
           auditEntries={state.auditEntries}
           onSave={(values) => onSaveEdit(editing.id, values)}
-          onClose={() => setEditingId(null)}
+          onClose={() => setPanel(null)}
         />
       )}
 
@@ -84,7 +118,7 @@ function App({ today = todayIso() }: Props) {
           state.workOrders.length === 0 ? 'No work orders.' : 'No work orders match these filters.'
         }
         onChangeStatus={onChangeStatus}
-        onEdit={setEditingId}
+        onEdit={(id) => openPanel({ mode: 'edit', id })}
         rowErrors={rowErrors}
       />
 

@@ -1,6 +1,8 @@
 import { useEffect, useReducer, useState } from 'react'
 import { appReducer, loadState, saveState } from '../lib/appState'
 import { todayIso } from '../lib/pastDue'
+import type { WorkOrderFormValues } from '../lib/types'
+import { createWorkOrder, type CreateResult } from '../lib/workOrderCreate'
 import { updateWorkOrder, type UpdateResult, type WorkOrderPatch } from '../lib/workOrderUpdate'
 
 /** Until the optional role switcher exists, every change is made as the dispatcher. */
@@ -32,5 +34,12 @@ export function useAppState() {
     return result
   }
 
-  return { state, notice, resetToSample, update }
+  /** Add a new order. Saved only if the values and the resulting state are valid. */
+  const create = (values: WorkOrderFormValues): CreateResult => {
+    const result = createWorkOrder(state, values, { now: new Date().toISOString() })
+    if (result.ok) dispatch({ type: 'commit', state: result.state })
+    return result
+  }
+
+  return { state, notice, resetToSample, update, create }
 }
