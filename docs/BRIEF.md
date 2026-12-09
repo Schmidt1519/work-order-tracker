@@ -7,8 +7,7 @@ technician (sees their own), and admin (manages users).
 ### Timed build (75 minutes)
 
 Build a working internal replacement for the tool described in the scenario. It does not need to be pretty.
-It needs to work, and it needs to handle the data it will actually be given. The README described below
-takes the place of the per-part AI note.
+It needs to work, and it needs to handle the data it will actually be given.
 
 ### What the app must do
 
