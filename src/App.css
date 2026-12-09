@@ -56,6 +56,28 @@ td {
   vertical-align: top;
 }
 
+.status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.status-actions > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.blocked-reason {
+  max-width: 12rem;
+  font-size: 0.75rem;
+}
+
+.row-error {
+  margin: 0.25rem 0 0;
+  color: #c62828;
+  font-size: 0.8rem;
+}
+
 .badge {
   display: inline-block;
   margin: 0 0.25rem 0.25rem 0;

@@ -6,6 +6,7 @@ import { useAppState } from './components/useAppState'
 import { WorkOrderTable } from './components/WorkOrderTable'
 import { EMPTY_FILTERS, applyFilters, townOptions } from './lib/filters'
 import { todayIso } from './lib/pastDue'
+import type { Status } from './lib/types'
 
 type Props = {
   /** Injected in tests so past-due flags don't depend on the real date. */
@@ -13,13 +14,23 @@ type Props = {
 }
 
 function App({ today = todayIso() }: Props) {
-  const { state, notice, resetToSample } = useAppState()
+  const { state, notice, resetToSample, update } = useAppState()
   const [filters, setFilters] = useState(EMPTY_FILTERS)
+  const [rowErrors, setRowErrors] = useState<Record<string, string[]>>({})
   const visible = applyFilters(state.workOrders, filters, state.technicians)
+
+  const onChangeStatus = (id: string, to: Status) => {
+    if (to === 'Cancelled' && !window.confirm(`Cancel work order ${id}? This cannot be undone.`)) {
+      return
+    }
+    const result = update(id, { status: to })
+    setRowErrors((prev) => ({ ...prev, [id]: result.ok ? [] : result.errors }))
+  }
 
   const onReset = () => {
     if (window.confirm('Replace all work orders and the audit log with the sample data?')) {
       resetToSample()
+      setRowErrors({})
     }
   }
 
@@ -49,6 +60,8 @@ function App({ today = todayIso() }: Props) {
         emptyMessage={
           state.workOrders.length === 0 ? 'No work orders.' : 'No work orders match these filters.'
         }
+        onChangeStatus={onChangeStatus}
+        rowErrors={rowErrors}
       />
 
       {state.lastImport && <ImportReport report={state.lastImport} />}

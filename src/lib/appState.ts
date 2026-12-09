@@ -5,7 +5,10 @@ import type { PersistedState } from './types'
 
 export type AppState = PersistedState
 
-export type AppAction = { type: 'resetToSample'; now: string }
+export type AppAction =
+  | { type: 'resetToSample'; now: string }
+  /** Swap in a state already built and validated by updateWorkOrder. */
+  | { type: 'commit'; state: AppState }
 
 export const UNREADABLE_SAVED_DATA =
   'Saved data could not be read, so the sample data was loaded instead.'
@@ -54,5 +57,7 @@ export function appReducer(_state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case 'resetToSample':
       return sampleState(action.now)
+    case 'commit':
+      return action.state
   }
 }

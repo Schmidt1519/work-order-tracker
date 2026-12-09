@@ -1,12 +1,44 @@
 import { dataIssues } from '../lib/dataIssues'
 import { isPastDue } from '../lib/pastDue'
-import type { Technician, WorkOrder } from '../lib/types'
+import { STATUS_ACTION_LABELS, allowedNextStatuses, checkTransition } from '../lib/status'
+import type { Status, Technician, WorkOrder } from '../lib/types'
 
 type Props = {
   orders: WorkOrder[]
   technicians: Technician[]
   today: string
   emptyMessage?: string
+  onChangeStatus: (id: string, to: Status) => void
+  /** Errors from the last failed change, by work order ID. */
+  rowErrors?: Record<string, string[]>
+}
+
+/** Buttons for only the moves src/lib/status.ts allows; blocked moves say why. */
+function StatusActions({
+  order,
+  onChangeStatus,
+}: {
+  order: WorkOrder
+  onChangeStatus: Props['onChangeStatus']
+}) {
+  const moves = allowedNextStatuses(order.status)
+  if (moves.length === 0) return <>—</>
+
+  return (
+    <div className="status-actions">
+      {moves.map((to) => {
+        const check = checkTransition(order.status, { status: to, technicianId: order.technicianId })
+        return (
+          <span key={to}>
+            <button type="button" disabled={!check.ok} onClick={() => onChangeStatus(order.id, to)}>
+              {STATUS_ACTION_LABELS[to]}
+            </button>
+            {!check.ok && <small className="blocked-reason">{check.reason}</small>}
+          </span>
+        )
+      })}
+    </div>
+  )
 }
 
 export function WorkOrderTable({
@@ -14,6 +46,8 @@ export function WorkOrderTable({
   technicians,
   today,
   emptyMessage = 'No work orders.',
+  onChangeStatus,
+  rowErrors = {},
 }: Props) {
   const technicianName = new Map(technicians.map((t) => [t.id, t.name]))
 
@@ -36,6 +70,7 @@ export function WorkOrderTable({
           <th scope="col">Created</th>
           <th scope="col">Due</th>
           <th scope="col">Flags</th>
+          <th scope="col">Actions</th>
         </tr>
       </thead>
       <tbody>
@@ -61,6 +96,14 @@ export function WorkOrderTable({
                   {issue.message}
                 </span>
               ))}
+            </td>
+            <td>
+              <StatusActions order={order} onChangeStatus={onChangeStatus} />
+              {(rowErrors[order.id] ?? []).length > 0 && (
+                <p role="alert" className="row-error">
+                  {rowErrors[order.id].join(' ')}
+                </p>
+              )}
             </td>
           </tr>
         ))}
