@@ -66,8 +66,26 @@ export const WorkOrderFormSchema = WorkOrderSchema.pick({
   dueOn: true,
 })
   .extend({ priority: PrioritySchema })
-  .superRefine((values, ctx) => {
-    for (const issue of workOrderRuleIssues(values)) {
-      ctx.addIssue({ code: 'custom', path: [issue.field], message: issue.message })
-    }
-  })
+  .superRefine(
+    (values, ctx) => {
+      for (const issue of workOrderRuleIssues(values)) {
+        // The priority field itself already reports a missing priority.
+        if (issue.field === 'priority') continue
+        ctx.addIssue({ code: 'custom', path: [issue.field], message: issue.message })
+      }
+    },
+    {
+      // Run as soon as both dates are readable, even while other fields still have errors,
+      // so the user sees every problem at once.
+      when: (payload) => bothDatesReadable(payload.value),
+    },
+  )
+
+function bothDatesReadable(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false
+  const { createdOn, dueOn } = value as Record<string, unknown>
+  return (
+    isoDate('Created date').safeParse(createdOn).success &&
+    isoDate('Due date').safeParse(dueOn).success
+  )
+}

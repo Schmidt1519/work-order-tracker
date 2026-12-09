@@ -59,6 +59,20 @@ Choices made where docs/BRIEF.md or docs/DATA_MODELS.md left room. Newest at the
 - **If the order changes while the form is open** (for example, from a status button), the form
   reloads the latest values.
 
+## Creating a work order
+- **"New work order" opens the same form as editing**, checked against the same schema.
+- **New orders start as New.** The status dropdown offers only New, and `createWorkOrder` refuses
+  anything else.
+- **The ID is one more than the highest `WO-<number>` in use** (WO-1011 after the sample). IDs in
+  another format are ignored.
+- **The created date defaults to today** and can be changed when creating, but not afterwards.
+- **Creating an order writes no audit entries.** The log records changes to existing orders, as agreed.
+- **Only one form is open at a time.** Opening "New work order" closes an open edit form, and the
+  other way round.
+- **A blank date says "… is required"** rather than a format message.
+- **The form shows the "due before created" error together with any other errors**, instead of
+  waiting until every other field is valid.
+
 ## List view
 - **"Today" for past-due checks** is the user's local date, not UTC.
 - **Data-issue flags are worked out from the order each time**, never stored, so fixing the order

@@ -140,3 +140,8 @@ td {
 .edit-button {
   margin-bottom: 0.25rem;
 }
+
+.header-buttons {
+  display: flex;
+  gap: 0.5rem;
+}

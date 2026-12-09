@@ -113,6 +113,19 @@ describe('WorkOrderFormSchema', () => {
     ])
   })
 
+  it('reports the due-date rule together with other errors, so the user sees them all at once', () => {
+    expect(formErrors({ ...validForm, customer: '', createdOn: '2026-11-12', dueOn: '2026-11-05' })).toEqual([
+      ['customer', 'Customer is required'],
+      ['dueOn', 'Due date cannot be before the created date'],
+    ])
+  })
+
+  it('reports a missing priority once, not twice', () => {
+    expect(formErrors({ ...validForm, priority: null })).toEqual([
+      ['priority', 'Priority is required'],
+    ])
+  })
+
   it('works through the React Hook Form zodResolver', async () => {
     const resolver = zodResolver(WorkOrderFormSchema)
     const options = { fields: {}, shouldUseNativeValidation: false } as const

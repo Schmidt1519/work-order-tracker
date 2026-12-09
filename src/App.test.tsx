@@ -298,4 +298,78 @@ describe('App', () => {
       expect(cell('WO-1001', 1)).toBe('J. Alvarez')
     })
   })
+
+  describe('creating a work order', () => {
+    const openNew = async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'New work order' }))
+      return within(screen.getByRole('region', { name: 'New work order' }))
+    }
+
+    it('opens an empty form, starting as New and created today', async () => {
+      render(<App today={TODAY} />)
+      const form = await openNew()
+      expect(form.getByLabelText('Customer')).toHaveValue('')
+      expect(form.getByLabelText('Priority')).toHaveValue('')
+      expect(form.getByLabelText('Technician')).toHaveValue('')
+      expect(form.getByLabelText('Created')).toHaveValue(TODAY)
+      expect(form.getByLabelText('Created')).not.toHaveAttribute('readonly')
+      const statuses = within(form.getByLabelText('Status')).getAllByRole('option')
+      expect(statuses.map((o) => o.textContent)).toEqual(['New'])
+    })
+
+    it('shows an error for every missing required field', async () => {
+      render(<App today={TODAY} />)
+      const form = await openNew()
+      await userEvent.click(form.getByRole('button', { name: 'Create work order' }))
+      for (const message of [
+        'Customer is required',
+        'Town is required',
+        'Issue is required',
+        'Priority is required',
+        'Due date is required',
+      ]) {
+        expect(form.getByText(message)).toBeInTheDocument()
+      }
+      expect(dataRows()).toHaveLength(9)
+    })
+
+    it('adds a valid order to the list with the next ID', async () => {
+      render(<App today={TODAY} />)
+      const form = await openNew()
+      await userEvent.type(form.getByLabelText('Customer'), 'Prairie Vet Clinic')
+      await userEvent.type(form.getByLabelText('Town'), 'Newton')
+      await userEvent.type(form.getByLabelText('Issue'), 'No dial tone')
+      await userEvent.selectOptions(form.getByLabelText('Priority'), 'High')
+      await userEvent.selectOptions(form.getByLabelText('Technician'), 'T. Nguyen')
+      await userEvent.type(form.getByLabelText('Due'), '2026-12-12')
+      await userEvent.click(form.getByRole('button', { name: 'Create work order' }))
+
+      expect(screen.queryByRole('region', { name: 'New work order' })).not.toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent('Created WO-1011.')
+      expect(dataRows()).toHaveLength(10)
+      const cells = within(rowFor('WO-1011'))
+        .getAllByRole('cell')
+        .slice(0, 9)
+        .map((c) => c.textContent)
+      expect(cells).toEqual([
+        'WO-1011', 'Prairie Vet Clinic', 'Newton', 'No dial tone', 'High',
+        'New', 'T. Nguyen', TODAY, '2026-12-12',
+      ])
+    })
+
+    it('blocks a due date before the created date', async () => {
+      render(<App today={TODAY} />)
+      const form = await openNew()
+      await userEvent.type(form.getByLabelText('Due'), '2026-12-01')
+      await userEvent.click(form.getByRole('button', { name: 'Create work order' }))
+      expect(form.getByText('Due date cannot be before the created date')).toBeInTheDocument()
+    })
+
+    it('closes the edit panel when opening a new order, so only one form is open', async () => {
+      render(<App today={TODAY} />)
+      await userEvent.click(within(rowFor('WO-1001')).getByRole('button', { name: 'Edit' }))
+      await openNew()
+      expect(screen.queryByRole('region', { name: 'Edit WO-1001' })).not.toBeInTheDocument()
+    })
+  })
 })
