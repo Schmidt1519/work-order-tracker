@@ -43,6 +43,22 @@ Choices made where docs/BRIEF.md or docs/DATA_MODELS.md left room. Newest at the
 - **Audit entry IDs are `audit-1`, `audit-2`, …** in order. The log is append-only, so a number is
   never reused.
 
+## Edit form and change history
+- **One form component for edit (now) and create (next slice).** React Hook Form with
+  `zodResolver(WorkOrderFormSchema)`, so the form uses the same schema and messages as the import.
+- **Saving an edit goes through `updateWorkOrder`**, the same as the status buttons. Only changed
+  fields are logged, and a blocked status move shows as an error on the form.
+- **Flagged imported orders must be fixed before an edit can be saved.** For example, WO-1005 needs a
+  priority and WO-1010 needs a due date on or after its created date.
+- **The status dropdown offers only the current status plus the allowed moves.**
+- **The created date can't be changed when editing.** It's only set when an order is created.
+- **"Unassigned" and an unchosen priority are stored as `null`**, never `""`.
+- **The change history appears under the edit form**, newest first, showing technician names
+  rather than IDs and "(empty)" for missing values. Values cleaned up on import are in the import
+  report, not the history, because the import writes no audit entries.
+- **If the order changes while the form is open** (for example, from a status button), the form
+  reloads the latest values.
+
 ## List view
 - **"Today" for past-due checks** is the user's local date, not UTC.
 - **Data-issue flags are worked out from the order each time**, never stored, so fixing the order

@@ -9,6 +9,7 @@ type Props = {
   today: string
   emptyMessage?: string
   onChangeStatus: (id: string, to: Status) => void
+  onEdit: (id: string) => void
   /** Errors from the last failed change, by work order ID. */
   rowErrors?: Record<string, string[]>
 }
@@ -47,6 +48,7 @@ export function WorkOrderTable({
   today,
   emptyMessage = 'No work orders.',
   onChangeStatus,
+  onEdit,
   rowErrors = {},
 }: Props) {
   const technicianName = new Map(technicians.map((t) => [t.id, t.name]))
@@ -98,6 +100,9 @@ export function WorkOrderTable({
               ))}
             </td>
             <td>
+              <button type="button" className="edit-button" onClick={() => onEdit(order.id)}>
+                Edit
+              </button>
               <StatusActions order={order} onChangeStatus={onChangeStatus} />
               {(rowErrors[order.id] ?? []).length > 0 && (
                 <p role="alert" className="row-error">
