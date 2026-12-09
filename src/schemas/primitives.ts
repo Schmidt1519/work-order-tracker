@@ -17,7 +17,8 @@ function isRealCalendarDate(value: string): boolean {
 export const isoDate = (label: string) =>
   z
     .string({ error: `${label} is required` })
-    .regex(ISO_DATE, { error: `${label} must be a date in YYYY-MM-DD format` })
+    // abort: a value in the wrong format gets one message, not a second "not a real date" one.
+    .regex(ISO_DATE, { error: `${label} must be a date in YYYY-MM-DD format`, abort: true })
     .refine(isRealCalendarDate, { error: `${label} is not a real calendar date` })
 
 /** A point in time, stored as an ISO 8601 UTC string, e.g. `2026-12-09T16:41:00Z`. */

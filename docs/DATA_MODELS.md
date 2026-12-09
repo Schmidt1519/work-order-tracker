@@ -85,8 +85,5 @@ Resolved (details in docs/ASSUMPTIONS.md):
 - `completedOn` for orders imported as Completed: `null`; days open falls back to `dueOn`
   and is marked as an estimate.
 - The initial import writes no audit entries.
-
-Still open:
-- How to handle each type of messy row: which values are normalized, which rows are rejected
-  (settled in the CSV import slice).
+- How each type of messy row is handled: which values are normalized and which rows are rejected.
  
