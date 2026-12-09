@@ -32,7 +32,32 @@ Choices made where docs/BRIEF.md or docs/DATA_MODELS.md left room. Newest at the
   The change and its entries are **all or nothing, like a database transaction**: the new state is
   built and validated first, and if any part fails, nothing is saved.
 
-## CSV import (to be built)
-- **Technician names broken across two lines** (`T.` / `Nguyen,...` in the sample) are repaired after
-  PapaParse by joining the fragment row back on. Each repair is recorded as a normalization.
-- **Rows that break a business rule** (see above) are loaded and flagged, not rejected.
+## CSV import (`src/lib/csvImport.ts`)
+Every data row is either imported, with each cleaned-up value listed, or rejected with
+plain-English reasons. Nothing is dropped or changed silently.
+
+Cleaned up and recorded:
+- **Values split across two lines** (`T.` / `Nguyen,...` in the sample). After PapaParse, a short
+  row is joined with the next row when that one is short too and together they make up at most one
+  full row. A short row followed by a full row is rejected instead.
+- **Capitalization and spelling of status and priority**, ignoring case, spaces, hyphens and
+  underscores (`medium` → `Medium`, `In progress` → `In Progress`).
+- **`MM/DD/YYYY` dates** → `YYYY-MM-DD`. US month-first order is assumed because the team is in
+  Kansas and the sample's `11/08/2026` only makes sense that way.
+- **Extra spaces** around or inside values.
+
+Loaded and flagged (not rejected): blank priority, due date before created date, and Completed
+with no technician.
+
+Rejected:
+- **Duplicate ID.** The first row with that ID is kept. The reason says which line it came from and
+  whether the duplicate's details match.
+- **Values that can't be fixed:** an unknown status or priority, missing required text, or a date
+  in another format. The reasons are the schema's messages.
+- **Rows with the wrong number of values**, or rows PapaParse couldn't read.
+
+Other choices:
+- **Row number = the file line the record starts on** (header is line 1), so users can find it.
+- **Header names** are matched ignoring case. Column order doesn't matter, and extra columns are ignored.
+  A file missing a required column fails as a whole with a message.
+- **Technicians** come from the distinct `assigned_to` names, with stable IDs (`T. Nguyen` → `tech-t-nguyen`).

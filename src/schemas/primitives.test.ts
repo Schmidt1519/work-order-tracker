@@ -16,7 +16,7 @@ describe('isoDate', () => {
   ])('rejects %j with a plain-English message', (input, message) => {
     const result = schema.safeParse(input)
     expect(result.success).toBe(false)
-    expect(result.error?.issues[0].message).toBe(message)
+    expect(result.error?.issues.map((i) => i.message)).toEqual([message])
   })
 })
 
