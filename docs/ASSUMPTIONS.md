@@ -24,6 +24,25 @@ Choices made where docs/BRIEF.md or docs/DATA_MODELS.md left room. Newest at the
 - **Saved data that fails `PersistedStateSchema`** (bad JSON, wrong version, duplicate IDs, unknown
   technician) is not used. The sample is loaded instead, and a notice tells the user.
 
+## Status flow (`src/lib/status.ts`, `src/lib/workOrderUpdate.ts`)
+- **Forward one step at a time:** New → Scheduled → In Progress → Completed. No skipping steps and
+  no going back.
+- **Cancelled is allowed from any status, including Completed**, because the brief and CLAUDE.md say
+  "from any status". Cancelled is final. Cancelling asks for confirmation.
+- **Completed needs a technician.** "Complete" is disabled with the reason shown. Assigning a
+  technician and completing in the same edit is allowed.
+- **Moving to Completed sets `completedOn` to today** (local date). Cancelling a Completed order
+  leaves `completedOn` as it was.
+- **Every change to an existing order goes through `updateWorkOrder`.** It builds the new order and
+  its audit entries, validates the whole result, and returns both or nothing.
+- **`lastModifiedDate` is not written to the audit log**, because it changes on every update and
+  `changedAt` already records when. `completedOn` is logged.
+- **Status changes don't require fixing data issues first.** For example, WO-1005 can be scheduled
+  without a priority; the flag stays until the order is edited. The edit form enforces those rules.
+- **The actor is `dispatcher`** until the optional role switcher exists.
+- **Audit entry IDs are `audit-1`, `audit-2`, …** in order. The log is append-only, so a number is
+  never reused.
+
 ## List view
 - **"Today" for past-due checks** is the user's local date, not UTC.
 - **Data-issue flags are worked out from the order each time**, never stored, so fixing the order

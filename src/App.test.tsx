@@ -130,4 +130,62 @@ describe('App', () => {
     expect(dataRows()).toHaveLength(9)
     confirm.mockRestore()
   })
+
+  describe('status flow', () => {
+    const statusOf = (id: string) => within(rowFor(id)).getAllByRole('cell')[5].textContent
+    const button = (id: string, name: string) => within(rowFor(id)).getByRole('button', { name })
+    const buttonNames = (id: string) =>
+      within(rowFor(id))
+        .queryAllByRole('button')
+        .map((b) => b.textContent)
+
+    it('offers only the moves the status rules allow', () => {
+      render(<App today={TODAY} />)
+      expect(buttonNames('WO-1002')).toEqual(['Schedule', 'Cancel']) // New
+      expect(buttonNames('WO-1003')).toEqual(['Start work', 'Cancel']) // Scheduled
+      expect(buttonNames('WO-1001')).toEqual(['Complete', 'Cancel']) // In Progress
+      expect(buttonNames('WO-1004')).toEqual(['Cancel']) // Completed
+      expect(buttonNames('WO-1009')).toEqual([]) // Cancelled
+    })
+
+    it('moves an order forward one step at a time', async () => {
+      render(<App today={TODAY} />)
+      await userEvent.click(button('WO-1003', 'Start work'))
+      expect(statusOf('WO-1003')).toBe('In Progress')
+      await userEvent.click(button('WO-1003', 'Complete'))
+      expect(statusOf('WO-1003')).toBe('Completed')
+      expect(within(rowFor('WO-1003')).queryByText('Past due')).not.toBeInTheDocument()
+    })
+
+    it('disables Complete when no technician is assigned, and says why', async () => {
+      render(<App today={TODAY} />)
+      await userEvent.click(button('WO-1002', 'Schedule'))
+      await userEvent.click(button('WO-1002', 'Start work'))
+      expect(button('WO-1002', 'Complete')).toBeDisabled()
+      expect(within(rowFor('WO-1002')).getByText(TECHNICIAN_REQUIRED_MESSAGE)).toBeInTheDocument()
+    })
+
+    it('asks before cancelling, and does nothing if declined', async () => {
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+      render(<App today={TODAY} />)
+      await userEvent.click(button('WO-1002', 'Cancel'))
+      expect(statusOf('WO-1002')).toBe('New')
+
+      confirm.mockReturnValue(true)
+      await userEvent.click(button('WO-1002', 'Cancel'))
+      expect(statusOf('WO-1002')).toBe('Cancelled')
+      expect(buttonNames('WO-1002')).toEqual([])
+      confirm.mockRestore()
+    })
+
+    it('saves the change and its audit entry together', async () => {
+      render(<App today={TODAY} />)
+      await userEvent.click(button('WO-1002', 'Schedule'))
+      const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '{}')
+      expect(saved.workOrders.find((o: { id: string }) => o.id === 'WO-1002').status).toBe('Scheduled')
+      expect(saved.auditEntries).toMatchObject([
+        { workOrderId: 'WO-1002', field: 'status', oldValue: 'New', newValue: 'Scheduled' },
+      ])
+    })
+  })
 })
