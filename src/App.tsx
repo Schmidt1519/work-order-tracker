@@ -1,7 +1,10 @@
+import { useState } from 'react'
 import './App.css'
+import { FilterBar } from './components/FilterBar'
 import { ImportReport } from './components/ImportReport'
 import { useAppState } from './components/useAppState'
 import { WorkOrderTable } from './components/WorkOrderTable'
+import { EMPTY_FILTERS, applyFilters, townOptions } from './lib/filters'
 import { todayIso } from './lib/pastDue'
 
 type Props = {
@@ -11,6 +14,8 @@ type Props = {
 
 function App({ today = todayIso() }: Props) {
   const { state, notice, resetToSample } = useAppState()
+  const [filters, setFilters] = useState(EMPTY_FILTERS)
+  const visible = applyFilters(state.workOrders, filters, state.technicians)
 
   const onReset = () => {
     if (window.confirm('Replace all work orders and the audit log with the sample data?')) {
@@ -29,7 +34,22 @@ function App({ today = todayIso() }: Props) {
 
       {notice && <p role="alert">{notice}</p>}
 
-      <WorkOrderTable orders={state.workOrders} technicians={state.technicians} today={today} />
+      <FilterBar
+        filters={filters}
+        onChange={setFilters}
+        towns={townOptions(state.workOrders)}
+        shown={visible.length}
+        total={state.workOrders.length}
+      />
+
+      <WorkOrderTable
+        orders={visible}
+        technicians={state.technicians}
+        today={today}
+        emptyMessage={
+          state.workOrders.length === 0 ? 'No work orders.' : 'No work orders match these filters.'
+        }
+      />
 
       {state.lastImport && <ImportReport report={state.lastImport} />}
     </main>

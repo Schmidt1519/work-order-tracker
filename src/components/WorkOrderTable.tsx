@@ -6,13 +6,19 @@ type Props = {
   orders: WorkOrder[]
   technicians: Technician[]
   today: string
+  emptyMessage?: string
 }
 
-export function WorkOrderTable({ orders, technicians, today }: Props) {
+export function WorkOrderTable({
+  orders,
+  technicians,
+  today,
+  emptyMessage = 'No work orders.',
+}: Props) {
   const technicianName = new Map(technicians.map((t) => [t.id, t.name]))
 
   if (orders.length === 0) {
-    return <p>No work orders.</p>
+    return <p>{emptyMessage}</p>
   }
 
   return (
